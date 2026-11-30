@@ -23,3 +23,12 @@ test("fingerprint is stable and changes across cards",()=>{
   assert.equal(transactionFingerprint({...base,cardLast4:"6079"}),transactionFingerprint({...base,cardLast4:"6079"}));
   assert.notEqual(transactionFingerprint({...base,cardLast4:"6079"}),transactionFingerprint({...base,cardLast4:"1234"}));
 });
+
+test("parses HSBC dated card payment format with merchant after HKT",()=>{
+  const sms="滙豐：我們收到您信用卡結尾號碼 1234 的一項卡付款交易:HKD65.4 於 2026年11月29號 20:44:46HKT WELLCOME TEST。 如懷疑電 +852 20000000。";
+  const result=parseTransactionMessage(sms,new Date("2027-01-01T12:00:00Z"));
+  assert.ok(result);
+  const {bank,cardLast4,amount,currency,merchant,date,categoryHints}=result;
+  assert.deepEqual({bank,cardLast4,amount,currency,merchant,date,category:categoryHints[0]},{bank:"HSBC",cardLast4:"1234",amount:65.4,currency:"HKD",merchant:"WELLCOME TEST",date:"2026-11-29",category:"買餸"});
+  assert.equal(parseTransactionMessage(sms.replace("29號","31號")),null);
+});

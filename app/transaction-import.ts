@@ -48,16 +48,19 @@ export function parseTransactionMessage(raw:string,now=new Date()):ParsedTransac
   const message=normalize(raw);
   if(!message)return null;
   const amountMatch=message.match(/\b(HKD|CNY|TWD|JPY|KRW|THB|IDR|SGD|MYR|USD|EUR|GBP|CAD|AUD|NZD|PHP|VND)\s*\$?\s*([0-9][0-9,]*(?:\.\d{1,2})?)/i);
-  const cardMatch=message.match(/(?:信用卡)?(?:結尾|尾號|尾數|ending(?: in)?)[\s:#-]*([0-9]{4})/i);
+  const cardMatch=message.match(/(?:信用卡)?(?:結尾(?:號碼)?|尾號|尾數|ending(?: in)?)[\s:#-]*([0-9]{4})/i);
   const dateMatch=message.match(/(?:^|\D)(\d{1,2})月\s*(\d{1,2})日/);
-  if(!amountMatch||!cardMatch||!dateMatch)return null;
+  const hsbc=/[匯滙]豐|HSBC/i.test(message);
+  const payment=hsbc?message.match(/卡付款交易\s*:\s*[A-Z]{3}\s*\$?\s*[\d,.]+\s*於\s*(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})[號日]\s+([01]\d|2[0-3]):[0-5]\d:[0-5]\d\s*HKT\s+(.+?)(?=\s*[。；;]|\s+如懷疑|$)/i):null;
+  if(!amountMatch||!cardMatch||(!dateMatch&&!payment))return null;
   const currency=amountMatch[1].toUpperCase() as TransactionCurrency;
   const amount=Number(amountMatch[2].replaceAll(",",""));
-  const date=inferDate(Number(dateMatch[1]),Number(dateMatch[2]),now);
+  const explicitDate=payment?new Date(Date.UTC(Number(payment[1]),Number(payment[2])-1,Number(payment[3]))):null;
+  const date=payment&&explicitDate?(explicitDate.getUTCFullYear()===Number(payment[1])&&explicitDate.getUTCMonth()+1===Number(payment[2])&&explicitDate.getUTCDate()===Number(payment[3])?explicitDate.toISOString().slice(0,10):""):dateMatch?inferDate(Number(dateMatch[1]),Number(dateMatch[2]),now):"";
   if(!Number.isFinite(amount)||amount<=0||!date)return null;
   const transactionMerchant=message.match(/(?:交易|簽賬|消費)\s*[（(]([^）)]+)[）)]/i)?.[1];
-  const merchant=normalize(transactionMerchant||"").replace(/[。；;]+$/g,"")||"未辨認商戶";
-  const bank=/匯豐|HSBC/i.test(message)?"HSBC":/恒生|Hang Seng/i.test(message)?"恒生":/中銀|BOC/i.test(message)?"中銀":/渣打|Standard Chartered/i.test(message)?"渣打":"銀行交易";
+  const merchant=normalize(payment?.[5]||transactionMerchant||"").replace(/[。；;]+$/g,"")||"未辨認商戶";
+  const bank=hsbc?"HSBC":/恒生|Hang Seng/i.test(message)?"恒生":/中銀|BOC/i.test(message)?"中銀":/渣打|Standard Chartered/i.test(message)?"渣打":"銀行交易";
   const cardLast4=cardMatch[1];
   return {bank,cardLast4,amount,currency,merchant,date,categoryHints:categoryHints(merchant),fingerprint:transactionFingerprint({date,currency,amount,cardLast4,merchant})};
 }
