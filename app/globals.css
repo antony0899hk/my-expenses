@@ -121,6 +121,9 @@ button,input,select,textarea{font:inherit}
 .setting-title h2,.about-card h2{font-size:17px;margin:0}
 .setting-title p,.about-card p{font-size:12px;line-height:1.6;color:var(--muted);margin:5px 0 0}
 .setting-title button{border:0;background:var(--mint);color:var(--green-dark);font-size:12px;font-weight:700;border-radius:10px;padding:8px 10px}
+.sync-token-label{display:grid;gap:8px;margin-top:14px;font-size:12px;font-weight:700;color:var(--muted)}
+.sync-token-label input{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:13px;font:inherit;font-size:14px;color:var(--ink)}
+.secondary-action:disabled{opacity:.55;cursor:not-allowed}
 .rate-line{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line)}
 .rate-line span strong,.rate-line span small{display:block}
 .rate-line span small{font-size:11px;color:var(--muted)}
